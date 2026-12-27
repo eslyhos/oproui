@@ -14,6 +14,10 @@ const error = ref('');
 function openChat() { void router.push({ name: 'chat' }); }
 function openHistory() { void router.push({ name: 'history' }); }
 function openSettings() { void router.push({ name: 'settings' }); }
+function logout() {
+  session.logout();
+  void router.replace({ name: 'login' });
+}
 
 async function exportData() {
   busy.value = true;
@@ -70,6 +74,7 @@ async function importData(event: Event) {
           <button type='button' @click='openSettings'>Settings</button>
           <button type='button' :disabled='busy' @click='exportData'>Export data</button>
           <button type='button' :disabled='busy' @click='selectImport'>Import data</button>
+          <button type='button' @click='logout'>Log out</button>
           <input ref='fileInput' class='visually-hidden' type='file' accept='.json,application/json' @change='importData'>
         </nav>
         <p v-if='error' class='error' role='alert'>{{ error }}</p>

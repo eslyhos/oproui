@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { accumulatedTotalTokens } from '../chat-metadata';
 import SecureHeader from '../components/SecureHeader.vue';
-import { appendMessage, createChat, editMessageAndTruncate, getChat, getSettings } from '../db';
+import { appendMessage, createChat, deleteChat, editMessageAndTruncate, getChat, getSettings } from '../db';
 import { formatChatExport, formatLocalTimestamp, safeExportFilename } from '../export';
 import { requestReply } from '../openrouter';
 import { useSessionStore } from '../stores/session';
@@ -151,6 +151,16 @@ function exportChat() {
   link.click();
   URL.revokeObjectURL(url);
 }
+async function deleteCurrentChat() {
+  if (!chat.value || busy.value) return;
+  if (!window.confirm(`Delete ${chat.value.title}?`)) return;
+  try {
+    await deleteChat(session.username, chat.value.id);
+    await router.replace({ name: 'history' });
+  } catch (reason) {
+    error.value = reason instanceof Error ? reason.message : 'Unable to delete chat.';
+  }
+}
 
 watch(() => route.params.chatId, load);
 onMounted(load);
@@ -158,7 +168,20 @@ onMounted(load);
 
 <template>
   <div class='secure-page chat-page'>
-    <SecureHeader :title='chatTitle' exportable @export='exportChat' />
+    <SecureHeader :title='chatTitle'>
+      <template #actions>
+        <button class='export-button' type='button' aria-label='Export chat' title='Export chat' @click='exportChat'>&#8595;</button>
+        <button
+          v-if='chat'
+          class='icon-button danger-button'
+          type='button'
+          aria-label='Delete chat'
+          title='Delete chat'
+          :disabled='busy'
+          @click='deleteCurrentChat'
+        >&#x1F5D1;</button>
+      </template>
+    </SecureHeader>
     <div class='token-summary' aria-live='polite'>{{ totalTokensText }}</div>
     <main ref='messageList' class='message-list' aria-label='Chat messages'>
       <p v-if='!chat?.messages.length && !busy' class='empty-state'>Start a new chat.</p>
